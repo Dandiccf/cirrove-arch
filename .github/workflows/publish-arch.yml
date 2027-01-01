@@ -1,0 +1,141 @@
+name: Publish signed Arch repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - releases.json
+      - signing.json
+      - cirrove-arch-keyring.asc
+      - cirrove-arch-keyring.gpg
+      - scripts/**
+      - tests/negative.py
+      - .github/workflows/publish-arch.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages-arch
+  cancel-in-progress: false
+
+env:
+  ARCH_IMAGE: archlinux:base-devel@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: arch-signing
+    permissions:
+      contents: read
+      attestations: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Prepare isolated directories and Arch tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 "$RUNNER_TEMP/arch-work"
+          mkdir -m 0755 "$RUNNER_TEMP/arch-site"
+          docker pull "$ARCH_IMAGE"
+
+      - name: Verify release identity and build provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          bash scripts/fetch-releases.sh "$RUNNER_TEMP/arch-work"
+
+      - name: Validate package metadata and prepare public files
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/stage-arch-repo.sh prepare \
+            "$RUNNER_TEMP/arch-work" "$RUNNER_TEMP/arch-site"
+
+      - name: Sign all retained packages
+        shell: bash
+        env:
+          ARCH_SIGNING_SUBKEY_ASC: ${{ secrets.ARCH_SIGNING_SUBKEY_ASC }}
+          ARCH_SIGNING_SUBKEY_FPR: ${{ secrets.ARCH_SIGNING_SUBKEY_FPR }}
+        run: |
+          set -euo pipefail
+          umask 077
+          bash scripts/sign-arch.sh packages "$RUNNER_TEMP/arch-site"
+
+      - name: Generate current pacman databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/stage-arch-repo.sh database \
+            "$RUNNER_TEMP/arch-work" "$RUNNER_TEMP/arch-site"
+
+      - name: Sign both databases
+        shell: bash
+        env:
+          ARCH_SIGNING_SUBKEY_ASC: ${{ secrets.ARCH_SIGNING_SUBKEY_ASC }}
+          ARCH_SIGNING_SUBKEY_FPR: ${{ secrets.ARCH_SIGNING_SUBKEY_FPR }}
+        run: |
+          set -euo pipefail
+          umask 077
+          bash scripts/sign-arch.sh databases "$RUNNER_TEMP/arch-site"
+
+      - name: Render release and installation page
+        run: python3 -B scripts/render-index.py "$RUNNER_TEMP/arch-site"
+
+      - name: Verify complete staged repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-arch.py \
+            --directory "$RUNNER_TEMP/arch-site" \
+            --minimum-days 30
+
+      - name: Check that damaged repository copies fail verification
+        run: python3 -B tests/negative.py "$RUNNER_TEMP/arch-site"
+
+      - name: Verify with real pacman in clean Arch container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none \
+            --security-opt=no-new-privileges \
+            -v "$RUNNER_TEMP/arch-site:/site:ro" \
+            -v "$PWD/scripts/smoke-pacman.sh:/smoke.sh:ro" \
+            -e PRIMARY_FPR="$(jq -er .primary_fingerprint signing.json)" \
+            "$ARCH_IMAGE" bash /smoke.sh
+
+      - name: Upload verified Pages tree
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: ${{ runner.temp }}/arch-site
+          include-hidden-files: true
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Deploy verified repository
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        # v4.0.5

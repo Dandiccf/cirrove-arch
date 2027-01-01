@@ -1,0 +1,11 @@
+__pycache__/
+*.pkg.tar.*
+*.sig
+*.db*
+*.files*
+*.old
+*.asc
+*.gpg
+!/cirrove-arch-keyring.asc
+!/cirrove-arch-keyring.gpg
+.gnupg/

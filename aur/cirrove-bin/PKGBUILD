@@ -1,0 +1,72 @@
+# Maintainer: Christian Dandachi <dandiccf@users.noreply.github.com>
+#
+# Prebuilt x86_64 packages from the official Sigstore-attested Cirrove GitHub Release:
+# https://github.com/Dandiccf/cirrove/releases/tag/v0.9.3
+
+pkgbase=cirrove-bin
+pkgname=(cirrove-bin cirrove-desktop-bin cirrove-dolphin-bin)
+pkgver=0.9.3
+pkgrel=1
+pkgdesc="Cloud drive filesystem with on-demand reads, offline files and optional writes (prebuilt release binaries)"
+arch=(x86_64)
+url="https://cirrove.org"
+license=(Apache-2.0)
+options=(!strip !debug)
+source_x86_64=(
+  "cirrove-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst::https://github.com/Dandiccf/cirrove/releases/download/v${pkgver}/cirrove-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+  "cirrove-desktop-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst::https://github.com/Dandiccf/cirrove/releases/download/v${pkgver}/cirrove-desktop-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+  "cirrove-dolphin-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst::https://github.com/Dandiccf/cirrove/releases/download/v${pkgver}/cirrove-dolphin-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+)
+noextract=(
+  "cirrove-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+  "cirrove-desktop-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+  "cirrove-dolphin-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+)
+sha256sums_x86_64=(
+  'c0488a777e68b1e6c2618ccb997b1fc36505305faacfd06a4a33d7edc973ae5f'
+  '930e120f3cf2ebfa0e237dc7ecae29d073b2a5f8376faf215f6fc48622540d19'
+  '90fbce6c2eff0d9eca2e6dc0c546240c4e15797112bb9eb12164beba611d0b48'
+)
+
+package_cirrove-bin() {
+  pkgdesc="Cloud drive filesystem with on-demand reads, offline files and optional writes (service and command line, prebuilt)"
+  depends=(fuse3 gcc-libs glibc xdg-utils)
+  optdepends=(
+    'yazi: terminal file manager for the optional Cirrove plugin'
+    'python: install and run the Yazi plugin'
+    'bubblewrap: sandbox external providers including S3 and WebDAV'
+    'gnome-keyring: keep sign-in grants in a desktop keyring (or any Secret Service)'
+    'cirrove-desktop-bin: settings window, tray, and desktop integration'
+  )
+  provides=("cirrove=${pkgver}")
+  conflicts=(cirrove)
+
+  bsdtar -xf "${srcdir}/cirrove-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst" -C "${pkgdir}" --exclude='.BUILDINFO' --exclude='.MTREE' --exclude='.PKGINFO'
+}
+
+package_cirrove-desktop-bin() {
+  pkgdesc="Cloud drive filesystem with on-demand reads, offline files and optional writes (settings window, tray and desktop integration, prebuilt)"
+  depends=("cirrove=${pkgver}" gtk4 libadwaita)
+  optdepends=(
+    'gnome-shell-extension-appindicator: show the tray icon on GNOME'
+    'folio: native Omarchy 4.6 file manager sidebar, badges and actions'
+    'nautilus-python: badges and Keep offline in Files'
+    'nemo-python: badges, properties and actions in Nemo'
+    'thunarx-python: properties and actions in Thunar'
+    'cirrove-dolphin-bin: badges and Keep offline in Dolphin'
+    'python: enable the optional native Omarchy bar widget'
+  )
+  provides=("cirrove-desktop=${pkgver}")
+  conflicts=(cirrove-desktop)
+
+  bsdtar -xf "${srcdir}/cirrove-desktop-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst" -C "${pkgdir}" --exclude='.BUILDINFO' --exclude='.MTREE' --exclude='.PKGINFO'
+}
+
+package_cirrove-dolphin-bin() {
+  pkgdesc="Cloud drive filesystem with on-demand reads, offline files and optional writes (Dolphin badges and offline actions, prebuilt)"
+  depends=("cirrove-desktop=${pkgver}" kio ki18n qt6-base)
+  provides=("cirrove-dolphin=${pkgver}")
+  conflicts=(cirrove-dolphin)
+
+  bsdtar -xf "${srcdir}/cirrove-dolphin-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst" -C "${pkgdir}" --exclude='.BUILDINFO' --exclude='.MTREE' --exclude='.PKGINFO'
+}

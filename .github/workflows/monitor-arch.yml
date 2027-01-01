@@ -1,0 +1,40 @@
+name: Monitor signed Arch repository
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 7 * * *'
+  workflow_run:
+    workflows: ["Publish signed Arch repository"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor-arch
+  cancel-in-progress: false
+
+jobs:
+  verify-live:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Verify live repository and signing-key lifetime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-arch.py \
+            --url https://dandiccf.github.io/cirrove-arch/ \
+            --minimum-days 30 \
+            --attempts 3 \
+            --retry-delay 60

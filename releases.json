@@ -1,0 +1,31 @@
+{
+  "source_repo": "Dandiccf/cirrove",
+  "current": {
+    "tag": "v0.9.3",
+    "pkgrel": 1,
+    "commit": "15c3117ca928ff21a5c7f71e5f26c74ef24212cf",
+    "run_id": 53038273812,
+    "run_attempt": 1,
+    "allow_unpinned_legacy_depends": true,
+    "sha256": {
+      "cirrove": "c0488a777e68b1e6c2618ccb997b1fc36505305faacfd06a4a33d7edc973ae5f",
+      "cirrove-desktop": "930e120f3cf2ebfa0e237dc7ecae29d073b2a5f8376faf215f6fc48622540d19",
+      "cirrove-dolphin": "90fbce6c2eff0d9eca2e6dc0c546240c4e15797112bb9eb12164beba611d0b48"
+    }
+  },
+  "previous": [
+    {
+      "tag": "v0.9.2",
+      "pkgrel": 1,
+      "commit": "1312b3e1269b18a10e6c453dda5424041907fa8d",
+      "run_id": 52899204146,
+      "run_attempt": 1,
+      "allow_unpinned_legacy_depends": true,
+      "sha256": {
+        "cirrove": "7138262d41f5f394e9b5f016e1fdfd8e0d9a693ee1836102443426ce2d7065fe",
+        "cirrove-desktop": "7a18daf09ad7640c278bd8bb7f076ed8af1d4a08c52e2e2ba47466072f44bb28",
+        "cirrove-dolphin": "d3b3233edfc4f0f7a9b0ee35b927a025c6e8db22f702cc59028e0683a18faa4a"
+      }
+    }
+  ]
+}
